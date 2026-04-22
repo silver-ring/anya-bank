@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    image: anya-bank:local
+    container_name: anya-bank
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      DB_PATH: "/app/data/anya.db"
+    volumes:
+      - anya-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000/api/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  anya-data:

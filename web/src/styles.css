@@ -1,0 +1,92 @@
+:root {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --fg: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --debit: #f87171;
+  --credit: #4ade80;
+  --border: #334155;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+}
+
+#app { max-width: 720px; margin: 0 auto; padding: 1rem; }
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0.5rem 0 1rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+.topbar h1 { margin: 0; font-size: 1.4rem; color: var(--accent); }
+.topbar nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.7rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: border-color 0.15s;
+}
+.card:hover { border-color: var(--accent); }
+.card .owner { font-weight: 600; }
+.card .sub { color: var(--muted); font-size: 0.85rem; }
+.card .balance { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 1.1rem; }
+
+.balance-hero {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.balance-hero .label { color: var(--muted); font-size: 0.85rem; }
+.balance-hero .amount { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.tx-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.7rem 0.2rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+.tx-row:last-child { border-bottom: none; }
+.tx-row .amount { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tx-row .amount.CREDIT { color: var(--credit); }
+.tx-row .amount.DEBIT { color: var(--debit); }
+.tx-row .desc { color: var(--fg); }
+.tx-row .meta { color: var(--muted); font-size: 0.8rem; }
+
+button, .btn-link {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+button:hover, .btn-link:hover { background: rgba(56,189,248,0.1); }
+
+.empty { color: var(--muted); text-align: center; padding: 2rem; }
+.error { color: var(--debit); padding: 1rem; border: 1px solid var(--debit); border-radius: 8px; }

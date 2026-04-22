@@ -1,0 +1,283 @@
+openapi: 3.0.3
+info:
+  title: Anya Bank API
+  version: 0.1.0
+  description: |
+    Accounts and money movements service.
+    Amounts are serialized as decimal strings with up to 2 decimal places
+    (e.g. "100.50"). Currency lives on the account.
+
+servers:
+  - url: /api
+    description: Same-origin
+
+tags:
+  - name: accounts
+  - name: transactions
+  - name: transfers
+  - name: health
+
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      summary: Liveness probe
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [ok] }
+
+  /accounts:
+    post:
+      tags: [accounts]
+      summary: Create account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccount'
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+    get:
+      tags: [accounts]
+      summary: List accounts
+      parameters:
+        - in: query
+          name: owner_name
+          schema: { type: string }
+        - in: query
+          name: currency
+          schema: { type: string, enum: [USD, EUR, GBP] }
+      responses:
+        '200':
+          description: Account list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accounts:
+                    type: array
+                    items: { $ref: '#/components/schemas/Account' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /accounts/{id}:
+    get:
+      tags: [accounts]
+      summary: Get account
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /accounts/{id}/transactions:
+    get:
+      tags: [transactions]
+      summary: List transactions for an account
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items: { $ref: '#/components/schemas/Transaction' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [transactions]
+      summary: Create a CREDIT or DEBIT transaction
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTransaction' }
+      responses:
+        '201':
+          description: Transaction created (or idempotent replay).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transaction: { $ref: '#/components/schemas/Transaction' }
+                  replay: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/IdempotencyConflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+
+  /transfers:
+    post:
+      tags: [transfers]
+      summary: Create a transfer between two accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTransfer' }
+      responses:
+        '201':
+          description: Transfer created (or idempotent replay).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transfer: { $ref: '#/components/schemas/Transfer' }
+                  replay: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/IdempotencyConflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+
+  /transfers/{id}:
+    get:
+      tags: [transfers]
+      summary: Get transfer
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Transfer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Transfer' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  parameters:
+    Id:
+      in: path
+      name: id
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  schemas:
+    Currency:
+      type: string
+      enum: [USD, EUR, GBP]
+    Amount:
+      type: string
+      description: Decimal string, up to 2 decimal places, strictly greater than zero.
+      example: "100.50"
+    CreateAccount:
+      type: object
+      required: [owner_name, currency]
+      additionalProperties: false
+      properties:
+        owner_name: { type: string, minLength: 1, maxLength: 200 }
+        currency: { $ref: '#/components/schemas/Currency' }
+    Account:
+      type: object
+      properties:
+        id: { type: integer }
+        owner_name: { type: string }
+        currency: { $ref: '#/components/schemas/Currency' }
+        balance: { $ref: '#/components/schemas/Amount' }
+        created_at: { type: string, format: date-time }
+    CreateTransaction:
+      type: object
+      required: [type, amount]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [CREDIT, DEBIT] }
+        amount: { $ref: '#/components/schemas/Amount' }
+        description: { type: string, maxLength: 500 }
+        idempotency_key: { type: string, maxLength: 200 }
+    Transaction:
+      type: object
+      properties:
+        id: { type: integer }
+        account_id: { type: integer }
+        type: { type: string, enum: [CREDIT, DEBIT] }
+        amount: { $ref: '#/components/schemas/Amount' }
+        description: { type: string, nullable: true }
+        external_idempotency_key: { type: string, nullable: true }
+        transfer_id: { type: integer, nullable: true }
+        created_at: { type: string, format: date-time }
+    CreateTransfer:
+      type: object
+      required: [from_account_id, to_account_id, amount]
+      additionalProperties: false
+      properties:
+        from_account_id: { type: integer, minimum: 1 }
+        to_account_id: { type: integer, minimum: 1 }
+        amount: { $ref: '#/components/schemas/Amount' }
+        description: { type: string, maxLength: 500 }
+        idempotency_key: { type: string, maxLength: 200 }
+    Transfer:
+      type: object
+      properties:
+        id: { type: integer }
+        from_account_id: { type: integer }
+        to_account_id: { type: integer }
+        amount: { $ref: '#/components/schemas/Amount' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        description: { type: string, nullable: true }
+        debit_transaction_id: { type: integer, nullable: true }
+        credit_transaction_id: { type: integer, nullable: true }
+        external_idempotency_key: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - NOT_FOUND
+                - INSUFFICIENT_FUNDS
+                - CURRENCY_MISMATCH
+                - SAME_ACCOUNT_TRANSFER
+                - IDEMPOTENCY_CONFLICT
+                - INTERNAL_ERROR
+            message: { type: string }
+            details: {}
+
+  responses:
+    ValidationError:
+      description: Request body failed validation
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    IdempotencyConflict:
+      description: Idempotency key reused with a different payload
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UnprocessableEntity:
+      description: Insufficient funds, cross-currency, or same-account transfer
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

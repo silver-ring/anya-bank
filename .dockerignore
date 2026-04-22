@@ -1,0 +1,11 @@
+node_modules
+dist
+web/dist
+data
+tests
+android
+*.log
+.git
+.gitignore
+.DS_Store
+README.md

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Anya Bank</string>
+    <string name="title_activity_main">Anya Bank</string>
+    <string name="package_name">health.anya.bank</string>
+    <string name="custom_url_scheme">health.anya.bank</string>
+</resources>
